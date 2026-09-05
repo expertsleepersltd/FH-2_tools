@@ -1349,33 +1349,67 @@ function onMIDISuccess(midiAccess) {
     onStateChange(null);
 }
 function onStateChange(e) {
-    var str = "";
-    var fh2 = -1;
-    var inputs = midi.inputs.values();
-    for ( var input = inputs.next(); input && !input.done; input = inputs.next() ) {
-	    str += "<option value='" + input.value.id + "'>" + input.value.name + "</option>";
-	    if ( input.value.name == fh2InPortName ) {
-		    fh2 = input.value.id;
-	    }
+  var inputSelector  = document.getElementById("midiinput");
+  var outputSelector = document.getElementById("midioutput");
+  var selectedInput  = inputSelector.value;
+  var selectedOutput = outputSelector.value;
+  
+  var str            = "";
+  var inputs         = midi.inputs.values();
+  for ( var input = inputs.next(); input && !input.done; input = inputs.next() ) {
+    str += "<option value='" + input.value.id + "'>" + input.value.name + "</option>";
+  }
+  inputSelector.innerHTML = str;
+  
+  var inputFound = false;
+  
+  // Does the selected input match last selection?
+  for(var i=0; i<inputSelector.options.length; ++i) {
+    if(inputSelector.options[i].text == fh2InPortName) {
+      inputSelector.selectedIndex = i;
+      inputFound = true;
+      break;
     }
-    document.getElementById( "midiinput" ).innerHTML = str
-    if ( fh2 != -1 ) {
-	    document.getElementById( "midiinput" ).value = fh2;
+  }
+  // If it wasn't found, fall back to default
+  if (!inputFound) {
+    for (var i = 0; i < inputSelector.options.length; ++i)
+    {
+      if (inputSelector.options[i].text.startsWith("FH-2"))
+      {
+        inputSelector.selectedIndex = i;
+        break;
+      }
     }
-    str = "";
-    fh2 = -1;
-    var outputs = midi.outputs.values();
-    for ( var output = outputs.next(); output && !output.done; output = outputs.next() ) {
-	    str += "<option value='" + output.value.id + "'>" + output.value.name + "</option>";
-	    if ( output.value.name == fh2OutPortName ) {
-		    fh2 = output.value.id;
-			midi.outputs.get( output.value.id ).send( [ 0xFE ] );
-	    }
+  }
+  
+  str                = "";
+  var outputs        = midi.outputs.values();
+  for ( var output = outputs.next(); output && !output.done; output = outputs.next() ) {
+    str += "<option value='" + output.value.id + "'>" + output.value.name + "</option>";
+  }
+  outputSelector.innerHTML = str;
+  var outputFound          = false;
+
+  // Does the selected output match last selection?
+  for(var i=0; i<outputSelector.options.length; ++i) {
+    if(outputSelector.options[i].text == fh2OutPortName) {
+      outputSelector.selectedIndex = i;
+      outputFound = true;
+      break;
     }
-    document.getElementById( "midioutput" ).innerHTML = str
-    if ( fh2 != -1 ) {
-	    document.getElementById( "midioutput" ).value = fh2;
+  }
+  // If it wasn't found, fall back to default
+  if (!outputFound) {
+    for (var i = 0; i < outputSelector.options.length; ++i)
+    {
+      if (outputSelector.options[i].text.startsWith("FH-2"))
+      {
+        outputSelector.selectedIndex = i;
+        break;
+      }
     }
+  }
 
 	setup_onmidimessage();
 }
@@ -1397,14 +1431,19 @@ function setup_onmidimessage() {
 function changeInput() {
 	setup_onmidimessage();
 	// Save the current port settings
-	let inputSelector = document.getElementById("midiinput"); 
-	let selectedPortName = inputSelector.options[inputSelector.selectedIndex].text;
-    localStorage.setItem(fh2MIDIInKey, selectedPortName);
+	let inputSelector = document.getElementById("midiinput");
+	if (inputSelector.selectedIndex >= 0) {
+	  fh2InPortName = inputSelector.options[inputSelector.selectedIndex].text;
+    localStorage.setItem(fh2MIDIInKey, fh2InPortName);
+	}
 }
 function changeOutput() {
 	var outputSelector = document.getElementById("midioutput"); 
-	var selectedPortName = outputSelector.options[outputSelector.selectedIndex].text;
-    localStorage.setItem(fh2MIDIOutKey, selectedPortName);
+  if (outputSelector.selectedIndex >= 0) {
+    fh2OutPortName = outputSelector.options[outputSelector.selectedIndex].text;
+
+    localStorage.setItem(fh2MIDIOutKey, fh2OutPortName);
+  }
 }
 function onMIDIMessage(message) {
     data = message.data;
@@ -1530,26 +1569,6 @@ function makeDownloadInvalid() {
 	document.getElementById( 'saveConfig' ).style.display = "none";
 }
 
-const fh2MIDIInKey = "fh2MIDIInKey";
-const fh2MIDIOutKey = "fh2MIDIOutKey";
-const defaultFH2PortName = "FH-2";
-var fh2InPortName = defaultFH2PortName;
-var fh2OutPortName = defaultFH2PortName;
-
-if(!localStorage.getItem(fh2MIDIInKey)) {  // No input stored
-    localStorage.setItem(fh2MIDIInKey, defaultFH2PortName);
-} 
-else {
-    fh2InPortName = localStorage.getItem(fh2MIDIInKey);
-}
-
-if(!localStorage.getItem(fh2MIDIOutKey)) {  // No output stored
-    localStorage.setItem(fh2MIDIOutKey, defaultFH2PortName);
-} 
-else {
-    fh2OutPortName = localStorage.getItem(fh2MIDIOutKey);
-}
-
 const themeKey = 'fh2Theme';
 if ( localStorage.getItem( themeKey ) ) {
 	if ( localStorage.getItem( themeKey ) == 1 ) {
@@ -1565,6 +1584,16 @@ if ( navigator.requestMIDIAccess ) {
 } else {
     status("No MIDI support in your browser.");
 }
+
+const fh2MIDIInKey       = "fh2MIDIInKey";
+const fh2MIDIOutKey      = "fh2MIDIOutKey";
+const defaultFH2PortName = "FH-2";
+
+var fh2InPortName =
+  localStorage.getItem(fh2MIDIInKey) || defaultFH2PortName;
+
+var fh2OutPortName =
+  localStorage.getItem(fh2MIDIOutKey) || defaultFH2PortName;
 
 </script>
 
